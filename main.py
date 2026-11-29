@@ -6,6 +6,10 @@ import sys
 import json
 import re
 
+import pandas as pd
+
+from analytics import risk_report
+
 try:
     with open('portfolio.pkl', 'rb') as f:
         portfolio = pickle.load(f)
@@ -16,7 +20,9 @@ def save_portfolio():
     with open('portfolio.pkl', 'wb') as f:
         pickle.dump(portfolio, f)
 
-def download_stock_data(ticker, start=None, end=None):
+def download_stock_data(ticker, start=None, end=None, period=None):
+    if period:  # e.g. '1d', '1y'; yfinance does not accept period together with start/end
+        return yf.download(ticker, period=period, progress=False)
     return yf.download(ticker, start=start, end=end if end else dt.datetime.now())
 
 def add_to_portfolio():
@@ -80,6 +86,29 @@ def portfolio_gains():
     except IndexError:
         print("There was no trading on this day!")
 
+def portfolio_risk():
+    """Allocation, concentration, volatility, Sharpe, drawdown and VaR over the last year."""
+    if not portfolio:
+        print("Your portfolio is empty.")
+        return
+    closes = {}
+    for ticker in portfolio:
+        data = download_stock_data(ticker, period='1y')
+        if data.empty:
+            print(f"No price data for {ticker}; skipping it.")
+            continue
+        close = data['Close']
+        closes[ticker] = close.iloc[:, 0] if hasattr(close, 'columns') else close
+    held = {t: portfolio[t] for t in closes}
+    if not held:
+        print("No price data available.")
+        return
+    prices = pd.DataFrame(closes).dropna()
+    if len(prices) < 30:
+        print("Not enough price history for a risk report.")
+        return
+    print(risk_report(held, prices))
+
 def plot_chart():
     ticker = input('Choose a ticker symbol: ').upper()
     starting_string = input("Enter a starting date (DD/MM/YYYY): ")
@@ -108,6 +137,7 @@ mappings = {
     'show_portfolio': show_portfolio,
     'portfolio_worth': portfolio_worth,
     'portfolio_gains': portfolio_gains,
+    'portfolio_risk': portfolio_risk,
     'bye': bye
 }
 
@@ -122,16 +152,21 @@ def get_intent(user_input, intents):
                 return intent['tag']
     return None
 
-intents = load_intents()
+def main():
+    intents = load_intents()
 
-while True:
-    print("\nOptions:")
-    for key in mappings:
-        print(f"- {key}")
-    user_input = input("What would you like to do? ").strip()
+    while True:
+        print("\nOptions:")
+        for key in mappings:
+            print(f"- {key}")
+        user_input = input("What would you like to do? ").strip()
 
-    intent = get_intent(user_input, intents)
-    if intent in mappings:
-        mappings[intent]()
-    else:
-        print("I'm sorry, I didn't understand that. Please try again.")
+        intent = get_intent(user_input, intents)
+        if intent in mappings:
+            mappings[intent]()
+        else:
+            print("I'm sorry, I didn't understand that. Please try again.")
+
+
+if __name__ == '__main__':
+    main()
