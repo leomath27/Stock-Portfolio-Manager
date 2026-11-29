@@ -190,9 +190,6 @@
         "Your portfolio includes the following stocks: [list of stocks]"
       ]
     },
-    
-    
-   
     {
       "tag": "portfolio_gains",
       "patterns": [
@@ -206,6 +203,19 @@
         "Your portfolio has gained {gain} dollars.",
         "The total gains for your portfolio are {gain} dollars.",
         "You have made {gain} dollars in gains from your portfolio."
+      ]
+    },
+    {
+      "tag": "portfolio_risk",
+      "patterns": [
+        "portfolio risk",
+        "how risky",
+        "risk report",
+        "risk analysis",
+        "diversif"
+      ],
+      "responses": [
+        "Here is the risk summary for your portfolio."
       ]
     }
   ]
